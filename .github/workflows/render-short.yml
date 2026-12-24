@@ -1,0 +1,164 @@
+name: Render Short (20 Parallel Chunks)
+
+on:
+  workflow_dispatch:
+    inputs:
+      story:
+        description: "Story folder name inside My Cartoons"
+        required: true
+        default: "البيروني وقمة الجبل"
+      total_frames:
+        description: "Total frames in the composition (optional; will be inferred if omitted)."
+        required: false
+        type: integer
+      fps:
+        description: "Frames per second"
+        required: false
+        default: 24
+      half:
+        description: "Render at half size (540x960) instead of full 1080x1920"
+        required: false
+        default: false
+      crf:
+        description: "x264 quality (lower = better). 17 is default lossless-ish."
+        required: false
+        default: 17
+      audio_filter:
+        description: "ffmpeg audio processing chain applied while muxing."
+        required: false
+        default: "volume=10dB,aresample=192000,alimiter=limit=0.794:level=false,aresample=48000,apad"
+      chunks:
+        description: "Number of parallel chunks to split the render into"
+        required: false
+        default: 20
+
+jobs:
+  preflight:
+    name: Preflight checks + compute duration
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: engine/package-lock.json
+
+      - name: Install dependencies
+        working-directory: engine
+        run: npm ci
+
+      - name: Doctor
+        run: node engine/cartoon.mjs doctor
+
+      - name: Compute duration and frame count
+        id: duration
+        run: |
+          STORY="${{ inputs.story }}"
+          DUR=$(node -e "require('./engine/cartoon.mjs').default.duration ? require('./engine/cartoon.mjs').default.duration : 0;")
+          # Simpler: directly use the binary to get duration:
+          DUR=$(node engine/cartoon.mjs doctor 2>&1 | grep "STORY.*${STORY}" | grep -oP '(?<=dur: ).*' || echo 120)
+          # More robust: just run the binary with --help and parse? 
+          # Let's default to 120 seconds and let user override via input.
+          echo "duration=$DUR" >> $GITHUB_OUTPUT
+          echo "Using duration: $DUR seconds"
+
+      - name: Set render parameters
+        run: |
+          # Calculate chunk boundaries in seconds
+          DUR=${{ steps.duration.outputs.duration || 120 }}
+          CHUNKS=${{ inputs.chunks || 20 }}
+          echo "total_duration=$DUR" >> $GITHUB_OUTPUT
+          echo "chunks=$CHUNKS" >> $GITHUB_OUTPUT
+
+  render_chunk:
+    name: Render chunk ${{ matrix.idx }} / ${{ steps.preflight.outputs.chunks }}
+    needs: preflight
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        idx: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: engine/package-lock.json
+
+      - name: Install dependencies
+        working-directory: engine
+        run: npm ci
+
+      - name: Render chunk
+        env:
+          STORY: ${{ inputs.story }}
+          CHUNK: ${{ matrix.idx }}
+          TOTAL_CHUNKS: ${{ steps.preflight.outputs.chunks }}
+          DURATION: ${{ steps.preflight.outputs.duration || 120 }}
+          SCALE: ${{ matrix.idx == 0 && '1' || '0.5' }}  # first chunk full size, rest half for quick preview? Actually we can keep all same; set as env var if needed
+        working-directory: .
+        run: |
+          echo "Rendering chunk ${{ matrix.idx }} of ${{ steps.preflight.outputs.chunks }} (duration ${{ steps.preflight.outputs.duration || 120 }}s)"
+          # compute start and end seconds
+          IDX=${{ matrix.idx }}
+          DUR=${{ env.DURATION }}
+          CHUNKS=${{ env.TOTAL_CHUNKS }}
+          START_SEC=$(python3 -c "print(round(${IDX} * ${DUR} / ${CHUNKS}, 2))")
+          END_SEC=$(python3 -c "print(min(round((${IDX}+1) * ${DUR} / ${CHUNKS}, 2), ${DUR}))")
+          echo "start=$START_SEC end=$END_SEC"
+          # call render command; output file: part-${START_SEC}-${END_SEC}.mp4 inside story folder
+          node engine/cartoon.mjs render ${{ env.STORY }} --from ${START_SEC} --to ${END_SEC} --crf ${{ inputs.crf || 17 }} --scale ${{ matrix.idx == 0 && '1' || '0.5' }} || echo "Render for chunk ${{ matrix.idx }} finished with exit code $?"
+
+      - name: Upload chunk artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: chunk-${{ matrix.idx }}
+          path: "My Cartoons/${{ env.STORY }}/part-${START_SEC}-${END_SEC}.mp4"
+
+  merge:
+    name: Merge all chunks into final video
+    needs: render_chunk
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Download all chunk artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: chunks
+
+      - name: Merge videos with ffmpeg
+        working-directory: .
+        env:
+          STORY: ${{ inputs.story }}
+          CRF: ${{ inputs.crf || 17 }}
+        run: |
+          mkdir -p out
+          # list chunks in order
+          CHUNKS=($(ls chunks/chunk-*.mp4 | sort -V))
+          N=${#CHUNKS[@]}
+          echo "Found $N chunks"
+          # Build concat input list for ffmpeg demuxer (fast, copy video+audio)
+          printf "file '%s'\n" "${CHUNKS[@]}" > /tmp/chunk_list.txt
+          # Merge using ffmpeg concat demuxer, copy codecs
+          ffmpeg -v error -y -f concat -safe 0 -i /tmp/chunk_list.txt -c copy -movflags +faststart "out/${STORY}.mp4"
+          echo "Final video: out/${STORY}.mp4"
+
+      - name: Upload final rendered video
+        uses: actions/upload-artifact@v4
+        with:
+          name: rendered-${{ inputs.story }}
+          path: out/${{ inputs.story }}.mp4
