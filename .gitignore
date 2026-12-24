@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+.pnpm-lock.yaml
+
+# Cache
+.cache/
+bundle-*/
+
+# Whisper model
+.whisper/
+
+# Render outputs
+out/
+*.mp4
+*.wav
+*.wav
+
+# Remotion temp
+.sr/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Environment variables
+.env
+
+# Termux specific
+data/data/com.termux/files/
