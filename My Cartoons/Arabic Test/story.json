@@ -1,0 +1,11 @@
+{
+  "title": "تجربة الكابشن العربي",
+  "shots": [
+    {"say": "في قديم الزمان، عاش فتى بسيط في قريتنا الصغيرة.", "place": "farm", "look": "dusk", "title": {"text": ["تجربة", "عربية"], "on": "start+0.4"},
+     "cast": [{"who": "farm-boy", "at": "center", "face": "calm"}],
+     "camera": {"move": "in", "size": "full"}},
+    {"say": "وظهر فجأة بطل لا يُهدأ، ليعلم الجميع المعنى الحقيقي للشجاعة.", "place": "plains", "look": "night", "enter": "whip",
+     "cast": [{"who": "cowboy", "face": "angry"}],
+     "camera": {"move": "push", "size": "medium"}}
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "title": "The Boy Who Hunted Six Men",
+  "music": [{"play": "sad"}, {"shot": 5, "play": "tense"}],
+  "shots": [
+    {"say": "This boy is eight years old. Tonight, he loses his father.", "place": "farm", "look": "dusk", "title": {"text": ["Kansas", "1868"], "on": "start+0.4"},
+     "cast": [{"who": "farm-boy", "at": "left", "face": ["calm", "shock@loses"]}, {"who": "father", "at": "right", "face": "calm"}], "camera": {"move": "in", "size": "full", "then": [{"on": "loses", "size": "close", "focus": "farm-boy"}]}},
+    {"say": "Six men ride up to the house.", "place": "plains", "look": "night", "enter": {"kind": "dive", "into": "farm-boy"},
+     "cast": [{"who": "gang-leader", "face": "angry"}, {"who": "drifter", "at": "behind-left"}, {"who": "gambler", "at": "behind-right"}, {"who": "red-beard", "at": "back-left"}, {"who": "red-beard-2", "at": "back-right"}, {"who": "gunman", "at": [640, 900]}], "camera": {"move": "rise", "size": "wide", "focus": "gang-leader"}},
+    {"say": "They shoot him at his own front door.", "place": "farm", "look": "night", "enter": "whip",
+     "cast": [{"who": "father", "face": ["calm", "shock@shoot"], "does": ["fall-down@door"]}], "fx": ["flash@shoot"], "camera": {"move": "push", "size": "medium"}},
+    {"say": "Frank never forgets their faces.", "place": "graveyard", "enter": "dark",
+     "cast": [{"who": "farm-boy", "face": ["sad", "angry@faces"]}], "fx": ["rain"], "camera": {"move": "push", "size": "medium"}},
+    {"say": "So a neighbor hands him a gun, and teaches him to shoot.", "place": "farm", "look": "dawn", "enter": "whip",
+     "cast": [{"who": "old-farmer", "at": "right", "does": ["talk"]}, {"who": "farm-boy", "at": "left"}], "table": true, "props": [{"item": "bottle", "at": [-120, 90], "y": 470, "size": 0.55, "on": "gun", "how": "drop"}, {"item": "bottle", "at": [0, 90], "y": 470, "size": 0.55, "on": "teaches", "how": "drop"}, {"item": "bottle", "at": [120, 90], "y": 470, "size": 0.55, "on": "shoot", "how": "drop"}], "camera": {"move": "orbit", "size": "full"}},
+    {"say": "At fifteen, he outshoots the soldiers at Fort Gibson.", "place": "camp", "look": "day", "enter": {"kind": "passer", "who": "cavalry-soldier"},
+     "cast": [{"who": "young-cowboy", "does": ["hop@outshoots"]}, {"who": "cavalry-soldier", "at": "behind-left", "face": "shock"}, {"who": "colonel", "at": "behind-right", "face": ["calm", "shock@outshoots"]}], "camera": {"move": "pull", "size": "full", "focus": "young-cowboy"}},
+    {"say": "By his own account, he finds five of the six men.", "place": "desert", "look": "fire", "enter": "whip-back",
+     "cast": [{"who": "cowboy", "face": "angry"}], "number": {"value": 5, "before": "", "after": " of 6", "on": "finds", "land": "five"}, "camera": {"move": "push", "size": "medium"}},
+    {"say": "No record proves it. But the legend still rides.", "place": "plains", "look": "dusk", "enter": "smoke",
+     "cast": [{"who": "cowboy", "does": ["walk"]}], "camera": {"move": "follow", "size": "full"}}
+  ]
+}
